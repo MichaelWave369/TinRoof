@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub mod authority;
 pub mod runtime;
+pub mod forge;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Statement {

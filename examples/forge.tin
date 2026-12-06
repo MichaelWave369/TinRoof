@@ -1,0 +1,13 @@
+intent first-forge
+require record
+declare type bool
+typed type bool true evidence forge-evidence
+declare min int
+typed min int -9223372036854775808 evidence forge-evidence
+declare max int
+typed max int 9223372036854775807 evidence forge-evidence
+declare symbol symbol
+typed symbol symbol rust-native evidence forge-evidence
+record status ready evidence forge-evidence
+declare next symbol
+unknown next

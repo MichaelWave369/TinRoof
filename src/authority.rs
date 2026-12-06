@@ -69,6 +69,7 @@ pub enum Denial {
     MissingEvidence(String),
     Interpreter(String),
     InvalidFuelLimit,
+    NativeMismatch,
     FuelExhausted { required: u32, provided: u32 },
 }
 
@@ -200,6 +201,31 @@ pub fn execute_traced(
     grant: &mut Grant,
     fuel_limit: u32,
 ) -> Result<TracedReceipt, Denial> {
+    execute_checked(program, authenticated_subject, now, grant, fuel_limit, None)
+}
+
+/// Admit a native candidate only if its complete canonical bytes match a fresh
+/// authorized interpreter execution. The candidate is never itself authority.
+/// On mismatch no receipt is returned and the grant remains active.
+pub fn verify_native(
+    program: &Program,
+    authenticated_subject: &str,
+    now: u64,
+    grant: &mut Grant,
+    fuel_limit: u32,
+    candidate: &[u8],
+) -> Result<TracedReceipt, Denial> {
+    execute_checked(program, authenticated_subject, now, grant, fuel_limit, Some(candidate))
+}
+
+fn execute_checked(
+    program: &Program,
+    authenticated_subject: &str,
+    now: u64,
+    grant: &mut Grant,
+    fuel_limit: u32,
+    candidate: Option<&[u8]>,
+) -> Result<TracedReceipt, Denial> {
     let operations = grant.preview(program, authenticated_subject, now)?;
     // Internal coarse capabilities are derived only after all exact checks.
     let mut internal_grants = BTreeSet::new();
@@ -223,6 +249,12 @@ pub fn execute_traced(
             EngineError::FuelExhausted { required, provided } => Denial::FuelExhausted { required, provided },
             EngineError::Policy(message) => Denial::Interpreter(message),
         })?;
+    if let Some(candidate) = candidate {
+        let expected = crate::forge::candidate_text(&execution.receipt, &execution.trace);
+        if candidate != expected.as_bytes() {
+            return Err(Denial::NativeMismatch);
+        }
+    }
     grant.state = GrantState::Spent;
     Ok(TracedReceipt {
         scoped: ScopedReceipt {
