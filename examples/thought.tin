@@ -1,0 +1,5 @@
+intent demo
+declare ready bool
+typed ready bool true evidence e1
+declare count int
+unknown count

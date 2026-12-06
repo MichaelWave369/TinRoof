@@ -16,3 +16,10 @@ require the record grant. Duplicate keys fail. Execution returns an in-memory
 receipt only after all statements succeed. There are no external effects.
 Evidence identifiers are references, not validated factual claims.
 No signature, persistent memory, Vibe adapter or Rust lowering exists yet.
+
+## First Thought extension
+
+    declare KEY bool|int|symbol
+    typed KEY bool|int|symbol VALUE evidence ID
+
+Declarations precede assignment. Each declared key must receive exactly one typed value or explicit unknown. Integers are signed 64-bit; booleans are true or false; symbols follow identifier rules. Legacy record cannot assign declared keys. Static validation rejects duplicate assignments before execution. Unknown retains no value; declared type is checked statically but not stored in the receipt. Host authority and evidence checks remain mandatory. No factual truth verification is implied.
