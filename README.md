@@ -1,0 +1,32 @@
+# TinRoof
+
+The Computational Collaborator's Language.
+
+Operation Ferrum Ascension — First Spark. Rust-hosted experimental language
+for explicit intent, bounded authority, knowledge provenance and uncertainty.
+
+## Run
+
+    cargo test
+    cargo run --bin tinc -- check examples/first.tin
+
+The CLI checks syntax only. The library exposes a deterministic, in-memory
+interpreter requiring host-supplied authorization and evidence identifiers.
+No shell, network or filesystem effects are available to programs.
+
+See [language specification](spec/language.md). This is a research prototype,
+not a production security boundary. Vibe remains independent.
+
+## Roadmap
+
+1. First Spark: grammar and parser
+2. First Thought: richer semantic types
+3. First Boundary: scoped capabilities
+4. First Motion: deterministic runtime
+5. First Forge: Rust lowering
+6. First Memory: durable checkpoints
+7. First Agreement: verified Vibe adapter
+8. First Chorus: collaboration
+9. First Ascension: PhiOS integration
+
+Later milestones are not implemented. Existing MIT license retained.
