@@ -60,7 +60,7 @@ fn kind_text(kind: Kind) -> &'static str {
 }
 
 impl Instruction {
-    fn text(&self) -> String {
+    pub(crate) fn text(&self) -> String {
         match self {
             Self::BindIntent(id) => format!("intent {id}"),
             Self::CheckRequirement(cap) => format!("require {cap}"),

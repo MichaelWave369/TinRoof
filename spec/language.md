@@ -15,7 +15,7 @@ A require statement checks a grant; it never creates one. Record and unknown
 require the record grant. Duplicate keys fail. Execution returns an in-memory
 receipt only after all statements succeed. There are no external effects.
 Evidence identifiers are references, not validated factual claims.
-No signature, persistent memory, Vibe adapter or Rust lowering exists yet.
+No signature, persistent memory or Vibe adapter exists yet.
 
 ## First Thought extension
 
@@ -107,3 +107,58 @@ replay, checkpoint/resume or portable trace parser is implemented yet.
 The synthetic `cargo run --example motion` demonstrates fuel refusal, two
 independently issued in-memory grants with identical trace bytes, and refusal
 to reuse a spent object.
+
+## First Forge — native Rust candidate backend
+
+No new language syntax is introduced. `forge::emit_rust(&Program)` and
+`tinc emit-rust FILE.tin` deterministically emit a standalone Rust 2021
+executable from the validated instruction plan. There are no third-party
+dependencies or interpreter calls in the generated source. Source identifiers
+and symbols are quoted data literals, not Rust identifiers or executable
+fragments. Integer and boolean literals are typed Rust values. The generated
+program executes straight-line writes into a native sorted map, decrementing
+fuel and recording actual knowledge counts for each instruction. Intent is
+bound as a literal; requirements and declarations are traced but the kernel
+does not authorize them. Source validation and the host verifier remain
+mandatory. The emitted kernel takes a single decimal u32 fuel argument and
+refuses insufficient or excessive fuel before executing, with nonzero exit
+status and no candidate on stdout. Malformed arguments also fail.
+
+The native candidate wire format is UTF-8 with ASCII payload and LF line
+endings, one final LF, no additional whitespace. It includes the intent,
+knowledge count, all knowledge entries sorted lexicographically by key
+(case-sensitive ASCII), then the complete First Motion canonical trace:
+
+    TINROOF-NATIVE-CANDIDATE 1
+    intent first-forge
+    knowledge 1
+    typed count int -42 evidence demo-evidence
+    TINROOF-TRACE 1 fuel=3
+    0 2 0 intent first-forge
+    1 1 0 declare count int
+    2 0 1 typed count int -42 evidence demo-evidence
+
+Knowledge rows use the exact existing record, typed or unknown syntax.
+The representation does not include grant IDs, subject or timestamps.
+Equivalent validated ASTs emit identical Rust bytes. Identical plans and
+fuel limits produce identical candidate bytes across supported platforms.
+
+`authority::verify_native(program, subject, now, grant, fuel_limit, candidate)`
+accepts candidate bytes, not source or an executable. It runs the same scoped
+grant preflight and fuel checks as `execute_traced`, then the reference
+interpreter. Only exact equality with the canonical candidate representation
+consumes the grant; any mismatch returns `Denial::NativeMismatch`, without
+a receipt or partial trace, and leaves an active grant unspent. Authorization
+and fuel denials take precedence over mismatch. On success it returns the
+interpreter's authoritative-in-process `TracedReceipt`, not a receipt parsed
+from untrusted output. The normal scoped execution API is unchanged.
+
+Trust boundary: native source and candidate content are inspection data, not
+authority. Candidate bytes can be fabricated, so parity is not attestation,
+proof that a binary ran, proof of identity, or evidence truth verification.
+The library never compiles or launches code. Hosts must not treat an arbitrary
+executable as safe, must not bypass scoped preflight, and must not fall back
+to coarse legacy execution after denial. Compilation and process execution of
+trusted, crate-emitted test fixtures are exercised in CI only; a production
+compiler sandbox, native optimization, durable anti-replay, external effects,
+Vibe and PhiOS integration remain outside this phase.

@@ -19,3 +19,5 @@ jobs:
       - run: cargo +stable run --bin tinc -- check examples/motion.tin
       - run: cargo +stable run --bin tinc -- plan examples/motion.tin
       - run: cargo +stable run --example motion
+      - run: cargo +stable run --bin tinc -- check examples/forge.tin
+      - run: cargo +stable run --bin tinc -- emit-rust examples/forge.tin
