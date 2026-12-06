@@ -1,0 +1,7 @@
+# First Boundary: authority is provided by the embedding host.
+intent first-boundary
+require record
+declare ready bool
+typed ready bool true evidence demo-evidence
+declare next symbol
+unknown next
