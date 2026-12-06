@@ -13,3 +13,6 @@ jobs:
       - run: rustup update stable
       - run: cargo +stable test
       - run: cargo +stable run --bin tinc -- check examples/first.tin
+      - run: cargo +stable run --bin tinc -- check examples/thought.tin
+      - run: cargo +stable run --bin tinc -- check examples/boundary.tin
+      - run: cargo +stable run --example boundary

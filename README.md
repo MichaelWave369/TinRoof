@@ -30,3 +30,19 @@ not a production security boundary. Vibe remains independent.
 9. First Ascension: PhiOS integration
 
 Later milestones are not implemented. Existing MIT license retained.
+
+## Phase 03: First Boundary
+
+Run the synthetic trusted-host example:
+
+    cargo run --example boundary
+
+The new authority module binds a single-use in-memory grant to an authenticated
+subject, the exact validated program, exact operation/key scopes, an evidence
+allowlist, a validity window and an operation budget. Preview does not consume
+authority; successful execution consumes the grant, and revocation blocks
+execution. The legacy coarse interpreter remains for compatibility; a scoped
+host must not fall back to it after refusal. Host authentication, durable
+anti-replay, signature verification and external side effects remain out of scope.
+
+See [First Boundary](spec/language.md#first-boundary--scoped-host-authorization).

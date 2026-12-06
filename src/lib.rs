@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, PartialEq, Eq)]
+pub mod authority;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Statement {
     Intent(String),
     Require(String),
@@ -10,7 +12,7 @@ pub enum Statement {
     Declare { key: String, kind: Kind },
     Typed { key: String, value: Value, evidence: String },
 }
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Program(Vec<Statement>);
 fn identifier(s: &str) -> bool {
     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
@@ -49,6 +51,8 @@ pub struct Receipt { pub intent: String, pub knowledge: BTreeMap<String, Knowled
 
 /// Host supplies trusted grants and an evidence allowlist. Source cannot grant itself authority.
 /// Evidence membership is not proof of truth.
+/// This is the legacy coarse-grained interpreter; hosted collaboration should
+/// use authority::execute_scoped and never fall back here after a denial.
 pub fn execute(program: &Program, approved_intent: &str, grants: &BTreeSet<String>, evidence_ids: &BTreeSet<String>) -> Result<Receipt, String> {
     let mut knowledge = BTreeMap::new();
     for stmt in &program.0 {
