@@ -4,7 +4,8 @@
 //! The embedding host owns subject authentication, grant issuance, trusted time,
 //! and grant persistence. Source text cannot issue or broaden a grant.
 
-use super::{execute, identifier, Program, Receipt, Statement};
+use super::{identifier, Program, Receipt, Statement};
+use super::runtime::{self, EngineError, Trace};
 use std::collections::BTreeSet;
 
 /// Each scope is exact, case-sensitive, and has no wildcard semantics.
@@ -67,6 +68,8 @@ pub enum Denial {
     MissingScope(Scope),
     MissingEvidence(String),
     Interpreter(String),
+    InvalidFuelLimit,
+    FuelExhausted { required: u32, provided: u32 },
 }
 
 impl Grant {
@@ -176,9 +179,29 @@ pub fn execute_scoped(
     now: u64,
     grant: &mut Grant,
 ) -> Result<ScopedReceipt, Denial> {
+    execute_traced(program, authenticated_subject, now, grant, runtime::MAX_FUEL)
+        .map(|execution| execution.scoped)
+}
+
+/// Successful scoped execution and its actual instruction trace.
+#[derive(Debug, PartialEq, Eq)]
+pub struct TracedReceipt {
+    pub scoped: ScopedReceipt,
+    pub trace: Trace,
+}
+
+/// Exact grant preflight precedes fuel admission and all instruction execution.
+/// Failed execution returns neither a receipt nor a partial trace and does not
+/// consume the grant. The trace is not itself a grant or an authentication proof.
+pub fn execute_traced(
+    program: &Program,
+    authenticated_subject: &str,
+    now: u64,
+    grant: &mut Grant,
+    fuel_limit: u32,
+) -> Result<TracedReceipt, Denial> {
     let operations = grant.preview(program, authenticated_subject, now)?;
-    // The old interpreter is now an implementation detail of this path:
-    // broad internal grants are derived only after all exact checks succeed.
+    // Internal coarse capabilities are derived only after all exact checks.
     let mut internal_grants = BTreeSet::new();
     for scope in &operations {
         match scope {
@@ -194,14 +217,21 @@ pub fn execute_scoped(
         Some(Statement::Intent(id)) => id,
         _ => return Err(Denial::InvalidGrant),
     };
-    let receipt = execute(program, intent, &internal_grants, &grant.spec.evidence_ids)
-        .map_err(Denial::Interpreter)?;
+    let execution = runtime::run(program, intent, &internal_grants, &grant.spec.evidence_ids, fuel_limit)
+        .map_err(|error| match error {
+            EngineError::InvalidFuelLimit => Denial::InvalidFuelLimit,
+            EngineError::FuelExhausted { required, provided } => Denial::FuelExhausted { required, provided },
+            EngineError::Policy(message) => Denial::Interpreter(message),
+        })?;
     grant.state = GrantState::Spent;
-    Ok(ScopedReceipt {
-        grant_id: grant.spec.id.clone(),
-        subject: grant.spec.subject.clone(),
-        executed_at: now,
-        operations,
-        receipt,
+    Ok(TracedReceipt {
+        scoped: ScopedReceipt {
+            grant_id: grant.spec.id.clone(),
+            subject: grant.spec.subject.clone(),
+            executed_at: now,
+            operations,
+            receipt: execution.receipt,
+        },
+        trace: execution.trace,
     })
 }

@@ -16,3 +16,6 @@ jobs:
       - run: cargo +stable run --bin tinc -- check examples/thought.tin
       - run: cargo +stable run --bin tinc -- check examples/boundary.tin
       - run: cargo +stable run --example boundary
+      - run: cargo +stable run --bin tinc -- check examples/motion.tin
+      - run: cargo +stable run --bin tinc -- plan examples/motion.tin
+      - run: cargo +stable run --example motion

@@ -1,0 +1,8 @@
+# First Motion: inspectable instruction order
+intent first-motion
+require record
+declare count int
+typed count int -42 evidence demo-evidence
+record status ready evidence demo-evidence
+declare next symbol
+unknown next
