@@ -2,6 +2,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 pub mod authority;
+pub mod runtime;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Statement {
@@ -54,31 +55,9 @@ pub struct Receipt { pub intent: String, pub knowledge: BTreeMap<String, Knowled
 /// This is the legacy coarse-grained interpreter; hosted collaboration should
 /// use authority::execute_scoped and never fall back here after a denial.
 pub fn execute(program: &Program, approved_intent: &str, grants: &BTreeSet<String>, evidence_ids: &BTreeSet<String>) -> Result<Receipt, String> {
-    let mut knowledge = BTreeMap::new();
-    for stmt in &program.0 {
-        match stmt {
-            Statement::Intent(id) if id != approved_intent => return Err("intent mismatch".into()),
-            Statement::Intent(_) => {},
-            Statement::Require(cap) if !grants.contains(cap) => return Err(format!("denied: {cap}")),
-            Statement::Require(_) => {},
-            Statement::Record { key, value, evidence } => {
-                if !grants.contains("record") { return Err("denied: record".into()); }
-                if !evidence_ids.contains(evidence) { return Err("unknown evidence".into()); }
-                if knowledge.insert(key.clone(), Knowledge::Recorded { value: value.clone(), evidence: evidence.clone() }).is_some() { return Err("duplicate knowledge key".into()); }
-            },
-            Statement::Declare { .. } => {},
-            Statement::Typed { key, value, evidence } => {
-                if !grants.contains("record") { return Err("denied: record".into()); }
-                if !evidence_ids.contains(evidence) { return Err("unknown evidence".into()); }
-                if knowledge.insert(key.clone(), Knowledge::Typed { value: value.clone(), evidence: evidence.clone() }).is_some() { return Err("duplicate knowledge key".into()); }
-            },
-            Statement::Unknown(key) => {
-                if !grants.contains("record") { return Err("denied: record".into()); }
-                if knowledge.insert(key.clone(), Knowledge::Unknown).is_some() { return Err("duplicate knowledge key".into()); }
-            }
-        }
-    }
-    Ok(Receipt { intent: approved_intent.into(), knowledge })
+    runtime::run(program, approved_intent, grants, evidence_ids, runtime::MAX_FUEL)
+        .map(|execution| execution.receipt)
+        .map_err(runtime::EngineError::message)
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind { Bool, Int, Symbol }
